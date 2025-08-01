@@ -1,0 +1,156 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simple Destruction</title>
+  <style>
+    body { font-family: sans-serif; background: #111; color: white; text-align: center; }
+    .screen { display: none; padding: 20px; }
+    .visible { display: block; }
+    .block { width: 40px; height: 40px; background: gray; display: inline-block; margin: 1px; position: absolute; transition: transform 1s ease, opacity 1s ease; }
+    #game-container, #editor-grid { position: relative; width: 100%; height: 400px; margin: auto; background: #222; overflow: hidden; }
+    button { margin: 5px; padding: 10px; background: #444; color: white; border: none; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="menu" class="screen visible">
+    <h1>Simple Destruction</h1>
+    <button id="play-btn">Play</button>
+    <button id="editor-btn">Editor</button>
+  </div>  <div id="map-select" class="screen">
+    <h2>Select a Map</h2>
+    <button onclick="startGame('house')">House</button>
+    <button onclick="startGame('tower')">Tower</button>
+    <button onclick="startGame('custom')">Custom</button>
+    <button id="back-from-mapselect-btn">Back</button>
+  </div>  <div id="game" class="screen">
+    <div id="game-container"></div>
+    <button id="back-to-menu-btn">Back</button>
+  </div>  <div id="editor" class="screen">
+    <h2>Editor</h2>
+    <div id="editor-grid"></div>
+    <button onclick="saveCustomMap()">Save</button>
+    <button id="back-from-editor-btn">Back</button>
+  </div>  <script>
+    const menuContainer = document.getElementById("menu");
+    const mapSelectContainer = document.getElementById("map-select");
+    const gameContainer = document.getElementById("game");
+    const editorContainer = document.getElementById("editor");
+    const editorGrid = document.getElementById("editor-grid");
+    const gameArea = document.getElementById("game-container");
+
+    function showScreen(screen) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("visible"));
+      screen.classList.add("visible");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("play-btn").addEventListener("click", () => showScreen(mapSelectContainer));
+      document.getElementById("editor-btn").addEventListener("click", () => showScreen(editorContainer));
+      document.getElementById("back-to-menu-btn").addEventListener("click", () => showScreen(menuContainer));
+      document.getElementById("back-from-editor-btn").addEventListener("click", () => showScreen(menuContainer));
+      document.getElementById("back-from-mapselect-btn").addEventListener("click", () => showScreen(menuContainer));
+    });
+
+    const maps = {
+      house: [
+        "..........",
+        "....##....",
+        "...####...",
+        "..######..",
+        ".########."
+      ],
+      tower: [
+        "....##....",
+        "....##....",
+        "....##....",
+        "....##....",
+        "....##....",
+        "....##....",
+        "....##....",
+        "....##...."
+      ]
+    };
+
+    function startGame(mapName) {
+      let layout;
+      if (mapName === 'custom') {
+        const custom = localStorage.getItem('custom-map');
+        if (!custom) {
+          alert("Custom map not found. Loading default map.");
+          layout = maps['house'];
+        } else {
+          layout = JSON.parse(custom);
+        }
+      } else {
+        layout = maps[mapName];
+      }
+      showScreen(gameContainer);
+      renderGame(layout);
+    }
+
+    function renderGame(layout) {
+      gameArea.innerHTML = "";
+      layout.forEach((row, r) => {
+        [...row].forEach((char, c) => {
+          if (char === '#') {
+            const block = document.createElement("div");
+            block.className = "block";
+            block.style.top = `${r * 42}px`;
+            block.style.left = `${c * 42}px`;
+            block.dataset.row = r;
+            block.dataset.col = c;
+            block.addEventListener("click", () => explodeBlock(block));
+            gameArea.appendChild(block);
+          }
+        });
+      });
+    }
+
+    function explodeBlock(block) {
+      const r = parseInt(block.dataset.row);
+      const c = parseInt(block.dataset.col);
+      block.remove();
+
+      [1, -1].forEach(dir => {
+        const piece = document.createElement("div");
+        piece.className = "block";
+        piece.style.top = `${r * 42}px`;
+        piece.style.left = `${c * 42}px`;
+        piece.style.transform = `translate(${dir * 50}px, 100px) rotate(${dir * 30}deg)`;
+        piece.style.opacity = 0;
+        gameArea.appendChild(piece);
+        setTimeout(() => piece.remove(), 1000);
+      });
+    }
+
+    function saveCustomMap() {
+      const rows = Array.from(editorGrid.children);
+      const layout = [];
+      for (let r = 0; r < 10; r++) {
+        let row = '';
+        for (let c = 0; c < 10; c++) {
+          const i = r * 10 + c;
+          row += rows[i].classList.contains('block') ? '#' : '.';
+        }
+        layout.push(row);
+      }
+      localStorage.setItem('custom-map', JSON.stringify(layout));
+      alert("Map saved!");
+    }
+
+    function renderEditor() {
+      editorGrid.innerHTML = "";
+      for (let i = 0; i < 100; i++) {
+        const cell = document.createElement("div");
+        cell.className = "block";
+        cell.style.position = "static";
+        cell.style.display = "inline-block";
+        cell.addEventListener("click", () => cell.classList.toggle("block"));
+        editorGrid.appendChild(cell);
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", renderEditor);
+  </script></body>
+</html>
